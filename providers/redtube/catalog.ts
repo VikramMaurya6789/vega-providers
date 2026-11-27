@@ -1,0 +1,41 @@
+import { Catalog } from "../types";
+
+export const catalog: Catalog[] = [
+  { title: "Latest", filter: "search=latest" },
+  { title: "Most Viewed (Weekly)", filter: "ordering=mostviewed&period=weekly" },
+  { title: "Most Viewed (Monthly)", filter: "ordering=mostviewed&period=monthly" },
+  { title: "Most Viewed (All Time)", filter: "ordering=mostviewed&period=alltime" },
+  { title: "Top Rated (Weekly)", filter: "ordering=toprated&period=weekly" },
+  { title: "Longest", filter: "ordering=longest" },
+];
+
+export const genres: Catalog[] = [
+  "Amateur",
+  "Anal",
+  "Asian",
+  "BBW",
+  "Big Ass",
+  "Big Tits",
+  "Blonde",
+  "Blowjob",
+  "Brunette",
+  "Creampie",
+  "Cumshot",
+  "Ebony",
+  "Hardcore",
+  "Indian",
+  "Interracial",
+  "Japanese",
+  "Latina",
+  "Lesbian",
+  "MILF",
+  "Massage",
+  "Mature",
+  "POV",
+  "Public",
+  "Redhead",
+  "Solo Female",
+  "Squirt",
+  "Teen 18+",
+  "Threesome",
+].map((name) => ({ title: name, filter: `category=${encodeURIComponent(name)}` }));

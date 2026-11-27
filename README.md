@@ -1,2 +1,34 @@
-# vega-providers
-Custom Vega app providers (18+): RedTube, xHamster, PornHub, Eporner
+# Vega Adult Providers
+
+Custom provider source for the Vega app with 4 adult (18+) providers in one repo:
+
+| Provider | Feed / Search | Streams |
+|---|---|---|
+| RedTube | Official RedTube API (no key) | MP4 + HLS, 240p–1080p |
+| xHamster | Site initials JSON | HLS (H264 + AV1), up to 1080p/2160p where available |
+| PornHub | Site listing HTML | HLS, 240p–1080p |
+| Eporner | Official Eporner API v2 | Direct MP4 (H264 + AV1), 240p–1080p |
+
+Stream URLs on all four sites are signed and expire in ~1–2 hours, so every
+provider resolves them fresh inside `getStream` at play time.
+
+## Add to Vega
+
+1. Push this repo to your own GitHub account (public repo).
+2. In Vega: **Settings → Provider Manager → + (add source)**
+3. Enter your GitHub username (same flow as adding `Zenda-Cross`) and confirm.
+4. Install the providers you want and tap **Test** on each.
+
+## Develop / test
+
+```bash
+npm install
+npm run build          # builds dist/<provider>/*.js from providers/<provider>/*.ts
+npm run test -- redtube
+npm run test -- xhamster
+npm run test -- pornhub
+npm run test -- eporner
+```
+
+18+ only. These providers only link to streams hosted by the source sites;
+no content is hosted in this repo.
