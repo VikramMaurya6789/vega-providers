@@ -1,6 +1,6 @@
 # Vega Adult Providers
 
-Custom provider source for the Vega app with 4 adult (18+) providers in one repo:
+Custom provider source for the Vega app with 7 adult (18+) providers in one repo:
 
 | Provider | Feed / Search | Streams |
 |---|---|---|
@@ -8,6 +8,9 @@ Custom provider source for the Vega app with 4 adult (18+) providers in one repo
 | xHamster | Site initials JSON | HLS (H264 + AV1), up to 1080p/2160p where available |
 | PornHub | Site listing HTML | HLS, 240p–1080p |
 | Eporner | Official Eporner API v2 | Direct MP4 (H264 + AV1), 240p–1080p |
+| XVideos | Site listing HTML | HLS master (up to 1080p) + MP4 |
+| YouPorn | Site listing HTML | MP4 + HLS, 240p–1080p |
+| Tube8 | Site listing HTML | MP4 + HLS, 240p–1080p |
 
 Stream URLs on all four sites are signed and expire in ~1–2 hours, so every
 provider resolves them fresh inside `getStream` at play time.
