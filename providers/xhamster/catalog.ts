@@ -2,6 +2,7 @@ import { Catalog } from "../types";
 
 export const catalog: Catalog[] = [
   { title: "Home", filter: "home" },
+  { title: "4K / UHD Videos", filter: "search:4k" },
   { title: "Newest", filter: "search:new" },
   { title: "Trending", filter: "search:trending" },
   { title: "Best Weekly", filter: "search:best/weekly" },

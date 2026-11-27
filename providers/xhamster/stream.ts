@@ -19,27 +19,22 @@ export const getStream = async function ({
   if (!m) throw new Error("xHamster: no m3u8 found on video page");
   const masterAv1 = m[0].replace(/\\\//g, "/");
   const masterH264 = masterAv1.replace(/\.av1\./i, ".h264.");
-  const streams: Stream[] = [
-    { server: "xHamster H264", link: masterH264, type: "m3u8", quality: "1080p", headers },
-  ];
-  if (masterAv1 !== masterH264) {
-    streams.push({
-      server: "xHamster AV1",
-      link: masterAv1,
-      type: "m3u8",
-      quality: "1080p",
-      headers,
-    });
-  }
-  // Expand per-quality playlists from the multi= template list when present
+
+  const streams: Stream[] = [];
+
+  // Per-quality playlists first, highest quality (2160p/4K) at the top.
   const multiMatch = masterH264.match(/multi=([^/]+)\//);
   if (multiMatch && masterH264.includes("_TPL_")) {
     const variants = multiMatch[1].split(",").filter(Boolean);
+    const qualities: string[] = [];
     for (const variant of variants) {
       const qMatch = variant.match(/:(\d+p):?$/);
-      if (!qMatch) continue;
-      const q = qMatch[1];
-      if (q === "144p" || q === "240p") continue;
+      if (qMatch && qMatch[1] !== "144p" && qMatch[1] !== "240p") {
+        qualities.push(qMatch[1]);
+      }
+    }
+    qualities.sort((a, b) => parseInt(b) - parseInt(a));
+    for (const q of qualities) {
       streams.push({
         server: `xHamster H264 ${q}`,
         link: masterH264.replace("_TPL_", q),
@@ -48,6 +43,22 @@ export const getStream = async function ({
         headers,
       });
     }
+  }
+
+  // Auto-quality master playlists after the explicit qualities.
+  streams.push({
+    server: "xHamster H264 (Auto)",
+    link: masterH264,
+    type: "m3u8",
+    headers,
+  });
+  if (masterAv1 !== masterH264) {
+    streams.push({
+      server: "xHamster AV1 (Auto)",
+      link: masterAv1,
+      type: "m3u8",
+      headers,
+    });
   }
   return streams;
 };

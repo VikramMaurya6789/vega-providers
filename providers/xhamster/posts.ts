@@ -75,6 +75,7 @@ const fetchList = async (
       link,
       image: item.thumbURL || item.imageURL || "",
       cornerTag: formatDuration(item.duration),
+      tag: item.isUHD ? "4K UHD" : undefined,
     });
   }
   return posts;
