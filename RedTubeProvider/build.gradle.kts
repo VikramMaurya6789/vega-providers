@@ -1,4 +1,4 @@
-version = 1
+version = 2
 
 cloudstream {
     description = "RedTube provider (official API + MP4/HLS streams)"

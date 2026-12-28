@@ -21,6 +21,7 @@ import com.lagradost.cloudstream3.utils.getQualityFromName
 import com.lagradost.cloudstream3.utils.newExtractorLink
 import org.json.JSONArray
 import org.json.JSONTokener
+import java.net.URI
 import java.net.URLEncoder
 
 class YouPornProvider : MainAPI() {
@@ -153,6 +154,11 @@ class YouPornProvider : MainAPI() {
         val qualityInt: Int
     )
 
+    private fun originOf(url: String): String = runCatching {
+        val u = URI(url)
+        if (!u.scheme.isNullOrBlank() && !u.authority.isNullOrBlank()) "${u.scheme}://${u.authority}" else mainUrl
+    }.getOrDefault(mainUrl)
+
     override suspend fun loadLinks(
         data: String,
         isCasting: Boolean,
@@ -160,23 +166,28 @@ class YouPornProvider : MainAPI() {
         callback: (ExtractorLink) -> Unit
     ): Boolean {
         var defs: JSONArray? = null
+        var activeOrigin = originOf(data)
         for (i in 0 until 3) {
-            val html = runCatching { app.get(data, headers = browserHeaders).text }.getOrNull() ?: continue
+            val res = runCatching { app.get(data, headers = browserHeaders) }.getOrNull() ?: continue
+            val html = runCatching { res.text }.getOrNull() ?: continue
             val candidate = extractMediaDefinitions(html)
             if (candidate != null && candidate.length() > 0) {
                 defs = candidate
+                activeOrigin = originOf(res.url)
                 break
             }
         }
         if (defs == null || defs.length() == 0) return false
 
+        val activeHeaders = browserHeaders + ("Referer" to "$activeOrigin/")
         val resolved = mutableListOf<ResolvedStream>()
         for (i in 0 until defs.length()) {
             val def = defs.optJSONObject(i) ?: continue
-            val videoUrl = def.optString("videoUrl")
-            if (videoUrl.isBlank()) continue
+            val rawVideoUrl = def.optString("videoUrl")
+            if (rawVideoUrl.isBlank()) continue
+            val videoUrl = if (rawVideoUrl.startsWith("http")) rawVideoUrl else "$activeOrigin$rawVideoUrl"
             val format = def.optString("format").lowercase()
-            val body = runCatching { app.get(videoUrl, headers = browserHeaders).text }.getOrNull() ?: continue
+            val body = runCatching { app.get(videoUrl, headers = activeHeaders).text }.getOrNull() ?: continue
             val items = runCatching { JSONArray(body) }.getOrNull() ?: continue
             for (j in 0 until items.length()) {
                 val item = items.optJSONObject(j) ?: continue
@@ -205,9 +216,9 @@ class YouPornProvider : MainAPI() {
                     url = s.url,
                     type = if (s.isHls) ExtractorLinkType.M3U8 else ExtractorLinkType.VIDEO
                 ) {
-                    this.referer = "$mainUrl/"
+                    this.referer = "$activeOrigin/"
                     this.quality = if (s.qualityInt > 0) getQualityFromName("${s.qualityInt}p") else Qualities.Unknown.value
-                    this.headers = browserHeaders
+                    this.headers = activeHeaders
                 }
             )
         }

@@ -22,11 +22,12 @@ import com.lagradost.cloudstream3.utils.getQualityFromName
 import com.lagradost.cloudstream3.utils.newExtractorLink
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.URI
 import java.net.URLDecoder
 import java.net.URLEncoder
 
 class RedTubeProvider : MainAPI() {
-    override var mainUrl = "https://www.redtube.com"
+    override var mainUrl = "https://www.redtube.net"
     override var name = "RedTube"
     override val hasMainPage = true
     override var lang = "en"
@@ -180,10 +181,22 @@ class RedTubeProvider : MainAPI() {
         }
     }
 
-    private suspend fun fetchWithRetries(url: String, tries: Int = 3): String? {
+    private fun originOf(url: String): String = runCatching {
+        val u = URI(url)
+        if (!u.scheme.isNullOrBlank() && !u.authority.isNullOrBlank()) "${u.scheme}://${u.authority}" else mainUrl
+    }.getOrDefault(mainUrl)
+
+    private suspend fun fetchWithRetries(
+        url: String,
+        headers: Map<String, String> = browserHeaders,
+        tries: Int = 3
+    ): Pair<String, String>? {
         repeat(tries) {
-            val res = runCatching { app.get(url, headers = browserHeaders).text }.getOrNull()
-            if (!res.isNullOrBlank()) return res
+            val res = runCatching { app.get(url, headers = headers) }.getOrNull()
+            if (res != null) {
+                val body = runCatching { res.text }.getOrNull()
+                if (!body.isNullOrBlank()) return body to originOf(res.url)
+            }
         }
         return null
     }
@@ -201,30 +214,35 @@ class RedTubeProvider : MainAPI() {
     ): Boolean {
         val videoId = Regex("""(\d{5,})""").find(data)?.groupValues?.get(1) ?: return false
         val sources = listOf(
+            "https://www.redtube.net/$videoId",
             "https://embed.redtube.com/?id=$videoId",
             data,
-            "$mainUrl/$videoId"
+            "https://www.redtube.com/$videoId"
         ).distinct()
 
         var defs: JSONArray? = null
+        var activeOrigin = mainUrl
         for (src in sources) {
-            val html = fetchWithRetries(src, tries = 2) ?: continue
+            val srcHeaders = browserHeaders + ("Referer" to "${originOf(src)}/")
+            val (html, respOrigin) = fetchWithRetries(src, srcHeaders, tries = 2) ?: continue
             val candidate = extractMediaDefinitions(html)
             if (candidate != null && candidate.length() > 0) {
                 defs = candidate
+                activeOrigin = respOrigin
                 break
             }
         }
         if (defs == null || defs.length() == 0) return false
 
+        val activeHeaders = browserHeaders + ("Referer" to "$activeOrigin/")
         var emitted = false
         for (i in 0 until defs.length()) {
             val def = defs.optJSONObject(i) ?: continue
             val rawVideoUrl = def.optString("videoUrl")
             if (rawVideoUrl.isBlank()) continue
             val format = def.optString("format").lowercase()
-            val resolveUrl = if (rawVideoUrl.startsWith("http")) rawVideoUrl else "$mainUrl$rawVideoUrl"
-            val jsonText = fetchWithRetries(resolveUrl, tries = 3) ?: continue
+            val resolveUrl = if (rawVideoUrl.startsWith("http")) rawVideoUrl else "$activeOrigin$rawVideoUrl"
+            val (jsonText, _) = fetchWithRetries(resolveUrl, activeHeaders, tries = 3) ?: continue
             val items = runCatching { JSONArray(jsonText) }.getOrNull() ?: continue
             for (j in 0 until items.length()) {
                 val item = items.optJSONObject(j) ?: continue
@@ -239,9 +257,9 @@ class RedTubeProvider : MainAPI() {
                         url = streamUrl,
                         type = if (isHls) ExtractorLinkType.M3U8 else ExtractorLinkType.VIDEO
                     ) {
-                        this.referer = "$mainUrl/"
+                        this.referer = "$activeOrigin/"
                         this.quality = if (qStr.isNotBlank()) getQualityFromName("${qStr}p") else Qualities.Unknown.value
-                        this.headers = browserHeaders
+                        this.headers = activeHeaders
                     }
                 )
                 emitted = true

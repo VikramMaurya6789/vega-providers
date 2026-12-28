@@ -1,4 +1,4 @@
-version = 1
+version = 2
 
 cloudstream {
     description = "YouPorn provider (MP4 + HLS 240p–1080p)"
