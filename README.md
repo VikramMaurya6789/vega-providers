@@ -1,40 +1,41 @@
-# Vega Adult Providers
+# Vega Providers — CloudStream 3 Extensions
 
-Custom provider source for the Vega app with 10 adult (18+) providers in one repo:
+CloudStream 3 NSFW (`TvType.NSFW`) extension repository ported from the Vega `vega-providers` repo (`main` branch).
 
-| Provider | Feed / Search | Streams |
-|---|---|---|
-| RedTube | Official RedTube API (no key) | MP4 + HLS, 240p–1080p |
-| xHamster | Site initials JSON | HLS (H264 + AV1), up to 1080p/2160p where available |
-| PornHub | Site listing HTML | HLS, 240p–1080p |
-| Eporner | Official Eporner API v2 | Direct MP4 (H264 + AV1), 240p–1080p |
-| XVideos | Site listing HTML | HLS master (up to 1080p) + MP4 |
-| YouPorn | Site listing HTML | MP4 + HLS, 240p–1080p |
-| Tube8 | Site listing HTML | MP4 + HLS, 240p–1080p |
-| Brazzers Previews | Site listing HTML | Preview clips only (720p/320p) — full scenes are members-only |
-| Naughty America Trailers | Site tour HTML | Trailer HLS up to 1080p — full scenes are members-only |
-| PornTrex 4K | KVS listing HTML + flashvars | FULL premium-studio scenes, MP4 480p–2160p (real 4K where the source has it) |
+## Included Extensions (10 Plugins)
 
-Stream URLs on all four sites are signed and expire in ~1–2 hours, so every
-provider resolves them fresh inside `getStream` at play time.
+| Plugin Module | Provider | Feed / Search | Streams |
+|---|---|---|---|
+| `RedTubeProvider` | RedTube | Official RedTube API | MP4 + HLS |
+| `XHamsterProvider` | xHamster | Site `initials-script` JSON | HLS (H264 + AV1), up to 2160p |
+| `PornHubProvider` | PornHub | Site listing HTML | HLS, 240p–1080p |
+| `EpornerProvider` | Eporner | Official Eporner API v2 | Direct MP4 (H264 + AV1) |
+| `XVideosProvider` | XVideos | Site listing HTML | HLS + MP4 (High/Low) |
+| `YouPornProvider` | YouPorn | Site listing HTML | MP4 + HLS |
+| `Tube8Provider` | Tube8 | Site listing HTML | MP4 + HLS |
+| `BrazzersProvider` | Brazzers Previews | Site listing HTML | Preview clips only (720p/320p) |
+| `NaughtyAmericaProvider` | Naughty America Trailers | Site tour HTML | Trailer HLS / VR Teaser MP4 |
+| `PornTrexProvider` | PornTrex 4K | KVS listing HTML + flashvars | MP4 up to 2160p (4K) |
 
-## Add to Vega
+## Add Repository to CloudStream 3
 
-1. Push this repo to your own GitHub account (public repo).
-2. In Vega: **Settings → Provider Manager → + (add source)**
-3. Enter your GitHub username (same flow as adding `Zenda-Cross`) and confirm.
-4. Install the providers you want and tap **Test** on each.
+1. Push this `cloudstream` branch to GitHub (`Settings -> Actions -> General -> Workflow permissions: Read and write`).
+2. Wait for the **Build CloudStream Plugins** GitHub Action to populate the `builds` branch (`*.cs3` + `plugins.json`).
+3. In CloudStream 3: **Settings → Extensions → Add repository**, enter the raw `repo.json` URL:
+   ```
+   https://raw.githubusercontent.com/VikramMaurya6789/vega-providers/cloudstream/repo.json
+   ```
+   *(Make sure NSFW providers are enabled in CloudStream Settings → General / Content filters.)*
 
-## Develop / test
+## Local Build
 
 ```bash
-npm install
-npm run build          # builds dist/<provider>/*.js from providers/<provider>/*.ts
-npm run test -- redtube
-npm run test -- xhamster
-npm run test -- pornhub
-npm run test -- eporner
+# Windows (with JAVA_HOME=JDK 17 and ANDROID_HOME set)
+.\gradlew.bat make makePluginsJson
+
+# Build or deploy a single plugin
+.\gradlew.bat RedTubeProvider:make
+.\gradlew.bat RedTubeProvider:deployWithAdb
 ```
 
-18+ only. These providers only link to streams hosted by the source sites;
-no content is hosted in this repo.
+18+ only. These extensions only link to streams hosted by the public source sites; no media is hosted in this repository.

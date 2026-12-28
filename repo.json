@@ -1,0 +1,8 @@
+{
+  "name": "Vega Providers (NSFW)",
+  "description": "CloudStream 3 NSFW extensions ported from vega-providers (RedTube, xHamster, PornHub, Eporner, XVideos, YouPorn, Tube8, Brazzers Previews, Naughty America Trailers, PornTrex 4K)",
+  "manifestVersion": 1,
+  "pluginLists": [
+    "https://raw.githubusercontent.com/VikramMaurya6789/vega-providers/builds/plugins.json"
+  ]
+}
