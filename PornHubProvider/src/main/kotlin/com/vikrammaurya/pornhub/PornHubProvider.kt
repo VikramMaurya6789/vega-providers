@@ -19,21 +19,33 @@ import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.Qualities
 import com.lagradost.cloudstream3.utils.getQualityFromName
 import com.lagradost.cloudstream3.utils.newExtractorLink
+import com.lagradost.nicehttp.NiceResponse
+import org.json.JSONArray
 import org.json.JSONObject
+import org.jsoup.Jsoup
+import java.net.URI
 import java.net.URLEncoder
 
 class PornHubProvider : MainAPI() {
-    override var mainUrl = "https://www.pornhub.com"
+    override var mainUrl = "https://www.pornhub.org"
     override var name = "PornHub"
     override val hasMainPage = true
     override var lang = "en"
     override val supportedTypes = setOf(TvType.NSFW)
+
+    override var sequentialMainPage = true
+    override var sequentialMainPageDelay = 150L
 
     private val browserHeaders = mapOf(
         "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
         "Accept" to "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         "Accept-Language" to "en-US,en;q=0.9",
         "Referer" to "$mainUrl/"
+    )
+
+    private val defaultCookies = mapOf(
+        "accessAgeDisclaimerPH" to "1",
+        "platform" to "pc"
     )
 
     override val mainPage = mainPageOf(
@@ -45,8 +57,40 @@ class PornHubProvider : MainAPI() {
         "search:Asian" to "Asian",
     )
 
+    private fun originOf(url: String): String = runCatching {
+        val u = URI(url)
+        if (!u.scheme.isNullOrBlank() && !u.authority.isNullOrBlank()) "${u.scheme}://${u.authority}" else mainUrl
+    }.getOrDefault(mainUrl)
+
+    private suspend fun getWithMirrorFallback(url: String): NiceResponse {
+        val primary = runCatching {
+            app.get(
+                url,
+                headers = browserHeaders + ("Referer" to "${originOf(url)}/"),
+                cookies = defaultCookies
+            )
+        }.getOrNull()
+        if (primary != null && primary.isSuccessful) return primary
+
+        val altUrl = when {
+            url.contains("pornhub.org") -> url.replace("pornhub.org", "pornhub.com")
+            url.contains("pornhub.com") -> url.replace("pornhub.com", "pornhub.org")
+            else -> url
+        }
+        if (altUrl != url) {
+            return app.get(
+                altUrl,
+                headers = browserHeaders + ("Referer" to "${originOf(altUrl)}/"),
+                cookies = defaultCookies
+            )
+        }
+        return app.get(url, headers = browserHeaders, cookies = defaultCookies)
+    }
+
     private suspend fun fetchList(url: String): List<SearchResponse> {
-        val doc = app.get(url, headers = browserHeaders).document
+        val res = getWithMirrorFallback(url)
+        val origin = originOf(res.url)
+        val doc = Jsoup.parse(res.text)
         val seen = HashSet<String>()
         val results = ArrayList<SearchResponse>()
         for (el in doc.select("li[data-video-vkey]")) {
@@ -56,13 +100,17 @@ class PornHubProvider : MainAPI() {
             val img = el.selectFirst("img.js-videoThumb, img.videoThumb, img")
             val title = (img?.attr("alt")?.ifBlank { anchor?.attr("title") } ?: "").trim()
             if (title.isBlank()) continue
-            val image = anchor?.attr("data-poster")?.ifBlank {
-                img?.attr("data-src")?.ifBlank { img.attr("src") }
-            } ?: img?.attr("src") ?: ""
+            val image = listOfNotNull(
+                img?.attr("data-image"),
+                img?.attr("data-mediumthumb"),
+                img?.attr("data-src"),
+                anchor?.attr("data-poster"),
+                img?.attr("src")
+            ).firstOrNull { it.isNotBlank() && !it.startsWith("data:image") }.orEmpty()
             results.add(
                 newMovieSearchResponse(
                     title,
-                    "$mainUrl/view_video.php?viewkey=$vkey",
+                    "$origin/view_video.php?viewkey=$vkey",
                     TvType.NSFW,
                     fix = false
                 ) {
@@ -103,14 +151,40 @@ class PornHubProvider : MainAPI() {
     }
 
     private fun extractFlashvars(html: String): JSONObject? {
-        val m = Regex("""var\s+flashvars_\d+\s*=\s*(\{[\s\S]+?\});\s*\r?\n""").find(html) ?: return null
-        return runCatching { JSONObject(m.groupValues[1]) }.getOrNull()
+        val m = Regex("""var\s+flashvars_\d+\s*=\s*\{""").find(html) ?: return null
+        val start = m.range.last
+        var depth = 0
+        var inString = false
+        var escape = false
+        for (i in start until html.length) {
+            val ch = html[i]
+            if (escape) {
+                escape = false
+                continue
+            }
+            if (inString) {
+                if (ch == '\\') escape = true else if (ch == '"') inString = false
+                continue
+            }
+            when (ch) {
+                '"' -> inString = true
+                '{' -> depth++
+                '}' -> {
+                    depth--
+                    if (depth == 0) {
+                        val jsonStr = html.substring(start, i + 1)
+                        return runCatching { JSONObject(jsonStr) }.getOrNull()
+                    }
+                }
+            }
+        }
+        return null
     }
 
     override suspend fun load(url: String): LoadResponse? {
-        val res = app.get(url, headers = browserHeaders)
+        val res = getWithMirrorFallback(url)
         val html = res.text
-        val doc = res.document
+        val doc = Jsoup.parse(html)
         val flashvars = extractFlashvars(html)
         val title = flashvars?.optString("video_title")?.ifBlank { null }
             ?: doc.selectFirst("""meta[property="og:title"]""")?.attr("content")?.ifBlank { null }
@@ -129,7 +203,7 @@ class PornHubProvider : MainAPI() {
         val durationSec = flashvars?.optInt("video_duration", 0) ?: 0
         val durationMin = if (durationSec > 0) (durationSec / 60).coerceAtLeast(1) else null
 
-        return newMovieLoadResponse(title, url, TvType.NSFW, url) {
+        return newMovieLoadResponse(title, res.url, TvType.NSFW, res.url) {
             this.posterUrl = image
             this.plot = if (tags.isNotEmpty()) "Tags: ${tags.joinToString(", ")}" else null
             this.tags = tags.ifEmpty { null }
@@ -143,8 +217,10 @@ class PornHubProvider : MainAPI() {
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean {
-        val html = app.get(data, headers = browserHeaders).text
-        val flashvars = extractFlashvars(html) ?: return false
+        val res = getWithMirrorFallback(data)
+        val activeOrigin = originOf(res.url)
+        val activeHeaders = browserHeaders + ("Referer" to "$activeOrigin/")
+        val flashvars = extractFlashvars(res.text) ?: return false
         val defs = flashvars.optJSONArray("mediaDefinitions") ?: return false
 
         val entries = mutableListOf<Pair<Int, String>>()
@@ -153,7 +229,13 @@ class PornHubProvider : MainAPI() {
             if (def.optString("format").lowercase() != "hls") continue
             val videoUrl = def.optString("videoUrl")
             if (videoUrl.isBlank()) continue
-            val qInt = def.opt("quality")?.toString()?.toIntOrNull() ?: 0
+            val qVal = def.opt("quality")
+            val qInt = when (qVal) {
+                is Number -> qVal.toInt()
+                is String -> qVal.replace("p", "", ignoreCase = true).toIntOrNull() ?: 0
+                is JSONArray -> qVal.optInt(0, 0)
+                else -> 0
+            }
             entries.add(qInt to videoUrl)
         }
         if (entries.isEmpty()) return false
@@ -167,9 +249,9 @@ class PornHubProvider : MainAPI() {
                     url = videoUrl,
                     type = ExtractorLinkType.M3U8
                 ) {
-                    this.referer = "$mainUrl/"
+                    this.referer = "$activeOrigin/"
                     this.quality = if (qInt > 0) getQualityFromName("${qInt}p") else Qualities.Unknown.value
-                    this.headers = browserHeaders
+                    this.headers = activeHeaders
                 }
             )
         }
