@@ -34,7 +34,7 @@ class PornHubProvider : MainAPI() {
     override val supportedTypes = setOf(TvType.NSFW)
 
     override var sequentialMainPage = true
-    override var sequentialMainPageDelay = 150L
+    override var sequentialMainPageDelay = 250L
 
     private val browserHeaders = mapOf(
         "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
@@ -63,28 +63,26 @@ class PornHubProvider : MainAPI() {
     }.getOrDefault(mainUrl)
 
     private suspend fun getWithMirrorFallback(url: String): NiceResponse {
-        val primary = runCatching {
-            app.get(
-                url,
-                headers = browserHeaders + ("Referer" to "${originOf(url)}/"),
-                cookies = defaultCookies
-            )
-        }.getOrNull()
-        if (primary != null && primary.isSuccessful) return primary
-
         val altUrl = when {
             url.contains("pornhub.org") -> url.replace("pornhub.org", "pornhub.com")
             url.contains("pornhub.com") -> url.replace("pornhub.com", "pornhub.org")
             else -> url
         }
-        if (altUrl != url) {
-            return app.get(
-                altUrl,
-                headers = browserHeaders + ("Referer" to "${originOf(altUrl)}/"),
-                cookies = defaultCookies
-            )
+        val candidates = if (altUrl != url) listOf(url, url, url, altUrl) else listOf(url, url, url)
+        var lastError: Throwable? = null
+        for (target in candidates) {
+            try {
+                val res = app.get(
+                    target,
+                    headers = browserHeaders + ("Referer" to "${originOf(target)}/"),
+                    cookies = defaultCookies
+                )
+                if (res.isSuccessful && res.text.isNotBlank()) return res
+            } catch (t: Throwable) {
+                lastError = t
+            }
         }
-        return app.get(url, headers = browserHeaders, cookies = defaultCookies)
+        throw lastError ?: IllegalStateException("PornHub: failed to load $url")
     }
 
     private suspend fun fetchList(url: String): List<SearchResponse> {
@@ -151,7 +149,7 @@ class PornHubProvider : MainAPI() {
     }
 
     private fun extractFlashvars(html: String): JSONObject? {
-        val m = Regex("""var\s+flashvars_\d+\s*=\s*\{""").find(html) ?: return null
+        val m = Regex("""var\s+flashvars(?:_\d+)?\s*=\s*\{""").find(html) ?: return null
         val start = m.range.last
         var depth = 0
         var inString = false
@@ -217,12 +215,26 @@ class PornHubProvider : MainAPI() {
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean {
-        val res = getWithMirrorFallback(data)
-        val activeOrigin = originOf(res.url)
-        val activeHeaders = browserHeaders + ("Referer" to "$activeOrigin/")
-        val flashvars = extractFlashvars(res.text) ?: return false
-        val defs = flashvars.optJSONArray("mediaDefinitions") ?: return false
+        val vkey = Regex("""viewkey=([A-Za-z0-9]+)""").find(data)?.groupValues?.get(1)
+        val pageCandidates = listOfNotNull(
+            data,
+            vkey?.let { "$mainUrl/embed/$it" }
+        ).distinct()
 
+        var flashvars: JSONObject? = null
+        var activeOrigin = originOf(data)
+        for (candidateUrl in pageCandidates) {
+            val res = runCatching { getWithMirrorFallback(candidateUrl) }.getOrNull() ?: continue
+            val fv = extractFlashvars(res.text)
+            if (fv != null && (fv.optJSONArray("mediaDefinitions")?.length() ?: 0) > 0) {
+                flashvars = fv
+                activeOrigin = originOf(res.url)
+                break
+            }
+        }
+        val defs = flashvars?.optJSONArray("mediaDefinitions") ?: return false
+
+        val activeHeaders = browserHeaders + ("Referer" to "$activeOrigin/")
         val entries = mutableListOf<Pair<Int, String>>()
         for (i in 0 until defs.length()) {
             val def = defs.optJSONObject(i) ?: continue
