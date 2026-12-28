@@ -1,0 +1,202 @@
+[
+    {
+        "iconUrl": "https://raw.githubusercontent.com/VikramMaurya6789/vega-providers/cloudstream/assets/brazzers.png",
+        "fileHash": "sha256-628a758e10b0b6952dc8d3507b1cbbf2a177cd58c718130a9043908399813ee6",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/VikramMaurya6789/vega-providers",
+        "fileSize": 12607,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "VikramMaurya6789"
+        ],
+        "tvTypes": [
+            "NSFW"
+        ],
+        "version": 1,
+        "internalName": "BrazzersProvider",
+        "description": "Brazzers Previews provider (public 720p/320p preview clips)",
+        "url": "https://raw.githubusercontent.com/VikramMaurya6789/vega-providers/builds/BrazzersProvider.cs3",
+        "name": "BrazzersProvider"
+    },
+    {
+        "iconUrl": "https://raw.githubusercontent.com/VikramMaurya6789/vega-providers/cloudstream/assets/eporner.png",
+        "fileHash": "sha256-9a127650b61dd62fae4e70963fce8bb78838665b02c7473cca92bacce74268a6",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/VikramMaurya6789/vega-providers",
+        "fileSize": 18096,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "VikramMaurya6789"
+        ],
+        "tvTypes": [
+            "NSFW"
+        ],
+        "version": 2,
+        "internalName": "EpornerProvider",
+        "description": "Eporner provider (official API v2 + direct MP4 H264/AV1)",
+        "url": "https://raw.githubusercontent.com/VikramMaurya6789/vega-providers/builds/EpornerProvider.cs3",
+        "name": "EpornerProvider"
+    },
+    {
+        "iconUrl": "https://raw.githubusercontent.com/VikramMaurya6789/vega-providers/cloudstream/assets/naughtyamerica.png",
+        "fileHash": "sha256-f11f3d2a2eb7243bc5cf41add3f3823086a5c76f8c2326a3133aaff4d569388e",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/VikramMaurya6789/vega-providers",
+        "fileSize": 12019,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "VikramMaurya6789"
+        ],
+        "tvTypes": [
+            "NSFW"
+        ],
+        "version": 1,
+        "internalName": "NaughtyAmericaProvider",
+        "description": "Naughty America Trailers provider (public trailer HLS + VR teaser MP4)",
+        "url": "https://raw.githubusercontent.com/VikramMaurya6789/vega-providers/builds/NaughtyAmericaProvider.cs3",
+        "name": "NaughtyAmericaProvider"
+    },
+    {
+        "iconUrl": "https://raw.githubusercontent.com/VikramMaurya6789/vega-providers/cloudstream/assets/pornhub.png",
+        "fileHash": "sha256-065660396d9fd9f33d463d749379e25d51a68ce40e0dc503493ada74e32d7aa2",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/VikramMaurya6789/vega-providers",
+        "fileSize": 17757,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "VikramMaurya6789"
+        ],
+        "tvTypes": [
+            "NSFW"
+        ],
+        "version": 3,
+        "internalName": "PornHubProvider",
+        "description": "PornHub provider (HLS 240p\u20131080p)",
+        "url": "https://raw.githubusercontent.com/VikramMaurya6789/vega-providers/builds/PornHubProvider.cs3",
+        "name": "PornHubProvider"
+    },
+    {
+        "iconUrl": "https://raw.githubusercontent.com/VikramMaurya6789/vega-providers/cloudstream/assets/porntrex.png",
+        "fileHash": "sha256-91ec03a27ed4fba1464459ec019ec6a30e6b143611be44b60593cf5faf326df2",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/VikramMaurya6789/vega-providers",
+        "fileSize": 17777,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "VikramMaurya6789"
+        ],
+        "tvTypes": [
+            "NSFW"
+        ],
+        "version": 1,
+        "internalName": "PornTrexProvider",
+        "description": "PornTrex 4K provider (full studio scenes up to 2160p MP4)",
+        "url": "https://raw.githubusercontent.com/VikramMaurya6789/vega-providers/builds/PornTrexProvider.cs3",
+        "name": "PornTrexProvider"
+    },
+    {
+        "iconUrl": "https://raw.githubusercontent.com/VikramMaurya6789/vega-providers/cloudstream/assets/redtube.png",
+        "fileHash": "sha256-9eab2f52deed80f79939d1777dcdd6ffaf57cffe690cec7e02b6ed3ef7830f13",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/VikramMaurya6789/vega-providers",
+        "fileSize": 19655,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "VikramMaurya6789"
+        ],
+        "tvTypes": [
+            "NSFW"
+        ],
+        "version": 2,
+        "internalName": "RedTubeProvider",
+        "description": "RedTube provider (official API + MP4/HLS streams)",
+        "url": "https://raw.githubusercontent.com/VikramMaurya6789/vega-providers/builds/RedTubeProvider.cs3",
+        "name": "RedTubeProvider"
+    },
+    {
+        "iconUrl": "https://raw.githubusercontent.com/VikramMaurya6789/vega-providers/cloudstream/assets/tube8.png",
+        "fileHash": "sha256-ee41f966c08036e3adce783b6e230c1794034a23dc1e865eff007f4399b944cb",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/VikramMaurya6789/vega-providers",
+        "fileSize": 17532,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "VikramMaurya6789"
+        ],
+        "tvTypes": [
+            "NSFW"
+        ],
+        "version": 2,
+        "internalName": "Tube8Provider",
+        "description": "Tube8 provider (MP4 + HLS 240p\u20131080p)",
+        "url": "https://raw.githubusercontent.com/VikramMaurya6789/vega-providers/builds/Tube8Provider.cs3",
+        "name": "Tube8Provider"
+    },
+    {
+        "iconUrl": "https://raw.githubusercontent.com/VikramMaurya6789/vega-providers/cloudstream/assets/xhamster.png",
+        "fileHash": "sha256-eff25b3cac3734c50bdd087d6c28084ef65f60588bbafcca258143a8124551ff",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/VikramMaurya6789/vega-providers",
+        "fileSize": 16476,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "VikramMaurya6789"
+        ],
+        "tvTypes": [
+            "NSFW"
+        ],
+        "version": 2,
+        "internalName": "XHamsterProvider",
+        "description": "xHamster provider (H264 + AV1 HLS streams up to 4K)",
+        "url": "https://raw.githubusercontent.com/VikramMaurya6789/vega-providers/builds/XHamsterProvider.cs3",
+        "name": "XHamsterProvider"
+    },
+    {
+        "iconUrl": "https://raw.githubusercontent.com/VikramMaurya6789/vega-providers/cloudstream/assets/xvideos.png",
+        "fileHash": "sha256-3024b292504f208abbc1968ff0ad76511db2bac271451c8b4407151bdcaec782",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/VikramMaurya6789/vega-providers",
+        "fileSize": 15251,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "VikramMaurya6789"
+        ],
+        "tvTypes": [
+            "NSFW"
+        ],
+        "version": 2,
+        "internalName": "XVideosProvider",
+        "description": "XVideos provider (HLS master + MP4 High/Low)",
+        "url": "https://raw.githubusercontent.com/VikramMaurya6789/vega-providers/builds/XVideosProvider.cs3",
+        "name": "XVideosProvider"
+    },
+    {
+        "iconUrl": "https://raw.githubusercontent.com/VikramMaurya6789/vega-providers/cloudstream/assets/youporn.png",
+        "fileHash": "sha256-35a4c65a5fc3474f2658e5dd63b04139951fa78061cdbdd7a4645d7030c44bf3",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/VikramMaurya6789/vega-providers",
+        "fileSize": 19923,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "VikramMaurya6789"
+        ],
+        "tvTypes": [
+            "NSFW"
+        ],
+        "version": 3,
+        "internalName": "YouPornProvider",
+        "description": "YouPorn provider (MP4 + HLS 240p\u20131080p)",
+        "url": "https://raw.githubusercontent.com/VikramMaurya6789/vega-providers/builds/YouPornProvider.cs3",
+        "name": "YouPornProvider"
+    }
+]
