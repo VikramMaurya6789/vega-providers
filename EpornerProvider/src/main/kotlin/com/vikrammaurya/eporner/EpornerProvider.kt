@@ -29,6 +29,9 @@ class EpornerProvider : MainAPI() {
     override var lang = "en"
     override val supportedTypes = setOf(TvType.NSFW)
 
+    override var sequentialMainPage = true
+    override var sequentialMainPageDelay = 150L
+
     private val browserHeaders = mapOf(
         "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
         "Accept" to "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
@@ -170,7 +173,9 @@ class EpornerProvider : MainAPI() {
     ): Boolean {
         val id = extractVideoId(data)
         val pageUrl = if (data.startsWith("http")) data else "$mainUrl/video-$id/"
-        val html = app.get(pageUrl, headers = browserHeaders).text
+        val pageRes = app.get(pageUrl, headers = browserHeaders)
+        val html = pageRes.text
+        val cookies = pageRes.cookies
         val regex = Regex("""/dload/[A-Za-z0-9]+/(\d+)/([A-Za-z0-9._-]+\.mp4)""")
 
         val seen = HashSet<String>()
@@ -193,12 +198,22 @@ class EpornerProvider : MainAPI() {
         if (candidates.isEmpty()) return false
 
         candidates.sortWith(compareBy<StreamCandidate> { it.isAv1 }.thenByDescending { it.qualityInt })
+        val dloadHeaders = browserHeaders + ("Referer" to pageUrl)
         for (c in candidates) {
+            val directUrl = runCatching {
+                val r = app.get(c.url, headers = dloadHeaders, cookies = cookies, allowRedirects = false)
+                try {
+                    r.headers["location"] ?: r.headers["Location"] ?: ""
+                } finally {
+                    r.okhttpResponse.close()
+                }
+            }.getOrDefault("")
+            val finalUrl = if (directUrl.startsWith("http")) directUrl else c.url
             callback.invoke(
                 newExtractorLink(
                     source = name,
                     name = c.server,
-                    url = c.url,
+                    url = finalUrl,
                     type = ExtractorLinkType.VIDEO
                 ) {
                     this.referer = "$mainUrl/"

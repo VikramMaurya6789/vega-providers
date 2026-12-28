@@ -69,3 +69,12 @@ jobs:
             git commit -m "Build $GITHUB_SHA"
           fi
           git push --force origin builds
+
+      - name: Purge jsDelivr cache
+        run: |
+          curl -fsS "https://purge.jsdelivr.net/gh/${{ github.repository }}@cloudstream/repo.json" || true
+          curl -fsS "https://purge.jsdelivr.net/gh/${{ github.repository }}@builds/plugins.json" || true
+          for f in "$GITHUB_WORKSPACE/builds/"*.cs3; do
+            name=$(basename "$f")
+            curl -fsS "https://purge.jsdelivr.net/gh/${{ github.repository }}@builds/$name" || true
+          done

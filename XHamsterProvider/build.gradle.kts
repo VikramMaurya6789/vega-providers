@@ -1,4 +1,4 @@
-version = 1
+version = 2
 
 cloudstream {
     description = "xHamster provider (H264 + AV1 HLS streams up to 4K)"

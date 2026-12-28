@@ -1,4 +1,4 @@
-version = 1
+version = 2
 
 cloudstream {
     description = "Eporner provider (official API v2 + direct MP4 H264/AV1)"

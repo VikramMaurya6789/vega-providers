@@ -1,4 +1,4 @@
-version = 1
+version = 2
 
 cloudstream {
     description = "XVideos provider (HLS master + MP4 High/Low)"

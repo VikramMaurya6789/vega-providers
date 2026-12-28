@@ -19,23 +19,32 @@ import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.Qualities
 import com.lagradost.cloudstream3.utils.getQualityFromName
 import com.lagradost.cloudstream3.utils.newExtractorLink
+import com.lagradost.nicehttp.NiceResponse
 import org.json.JSONArray
 import org.json.JSONTokener
+import org.jsoup.Jsoup
 import java.net.URI
 import java.net.URLEncoder
 
 class YouPornProvider : MainAPI() {
-    override var mainUrl = "https://www.youporn.com"
+    override var mainUrl = "https://www.you-porn.com"
     override var name = "YouPorn"
     override val hasMainPage = true
     override var lang = "en"
     override val supportedTypes = setOf(TvType.NSFW)
+
+    override var sequentialMainPage = true
+    override var sequentialMainPageDelay = 250L
 
     private val browserHeaders = mapOf(
         "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
         "Accept" to "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         "Accept-Language" to "en-US,en;q=0.9",
         "Referer" to "$mainUrl/"
+    )
+
+    private val defaultCookies = mapOf(
+        "platform" to "pc"
     )
 
     override val mainPage = mainPageOf(
@@ -46,8 +55,43 @@ class YouPornProvider : MainAPI() {
         "most_favorited" to "Most Favorited",
     )
 
+    private fun originOf(url: String): String = runCatching {
+        val u = URI(url)
+        if (!u.scheme.isNullOrBlank() && !u.authority.isNullOrBlank()) "${u.scheme}://${u.authority}" else mainUrl
+    }.getOrDefault(mainUrl)
+
+    private suspend fun getWithMirrorFallback(url: String): NiceResponse {
+        val primary = runCatching {
+            app.get(
+                url,
+                headers = browserHeaders + ("Referer" to "${originOf(url)}/"),
+                cookies = defaultCookies
+            )
+        }.getOrNull()
+        if (primary != null && primary.isSuccessful) return primary
+
+        val altUrl = when {
+            url.contains("you-porn.com") -> url.replace("you-porn.com", "youporn.com")
+            url.contains("youporn.com") -> url.replace("youporn.com", "you-porn.com")
+            else -> url
+        }
+        if (altUrl != url) {
+            val alt = runCatching {
+                app.get(
+                    altUrl,
+                    headers = browserHeaders + ("Referer" to "${originOf(altUrl)}/"),
+                    cookies = defaultCookies
+                )
+            }.getOrNull()
+            if (alt != null && alt.isSuccessful) return alt
+        }
+        return app.get(url, headers = browserHeaders + ("Referer" to "${originOf(url)}/"), cookies = defaultCookies)
+    }
+
     private suspend fun fetchList(url: String): List<SearchResponse> {
-        val doc = app.get(url, headers = browserHeaders).document
+        val res = getWithMirrorFallback(url)
+        val origin = originOf(res.url)
+        val doc = Jsoup.parse(res.text)
         val seen = HashSet<String>()
         val results = ArrayList<SearchResponse>()
         for (el in doc.select("article.video-box")) {
@@ -63,10 +107,12 @@ class YouPornProvider : MainAPI() {
                 ?.ifBlank { img?.attr("alt") }
                 ?: "").trim()
             if (title.isBlank()) continue
-            val image = img?.attr("data-src")?.ifBlank {
-                img.attr("data-poster").ifBlank { img.attr("src") }
-            } ?: ""
-            val link = if (href.startsWith("http")) href else "$mainUrl$href"
+            val image = listOfNotNull(
+                img?.attr("data-src"),
+                img?.attr("data-poster"),
+                img?.attr("src")
+            ).firstOrNull { it.isNotBlank() && !it.startsWith("data:image") }.orEmpty()
+            val link = if (href.startsWith("http")) href else "$origin$href"
             results.add(
                 newMovieSearchResponse(title, link, TvType.NSFW, fix = false) {
                     this.posterUrl = image.ifBlank { null }
@@ -132,9 +178,9 @@ class YouPornProvider : MainAPI() {
     }
 
     override suspend fun load(url: String): LoadResponse? {
-        val res = app.get(url, headers = browserHeaders)
+        val res = getWithMirrorFallback(url)
         val html = res.text
-        val doc = res.document
+        val doc = Jsoup.parse(html)
         val title = extractPlayerVar(html, "video_title").ifBlank {
             doc.selectFirst("""meta[property="og:title"]""")?.attr("content")?.ifBlank { null }
                 ?: "YouPorn Video"
@@ -142,7 +188,7 @@ class YouPornProvider : MainAPI() {
         val image = extractPlayerVar(html, "image_url").ifBlank {
             doc.selectFirst("""meta[property="og:image"]""")?.attr("content") ?: ""
         }
-        return newMovieLoadResponse(title, url, TvType.NSFW, url) {
+        return newMovieLoadResponse(title, res.url, TvType.NSFW, res.url) {
             this.posterUrl = image.ifBlank { null }
         }
     }
@@ -154,11 +200,6 @@ class YouPornProvider : MainAPI() {
         val qualityInt: Int
     )
 
-    private fun originOf(url: String): String = runCatching {
-        val u = URI(url)
-        if (!u.scheme.isNullOrBlank() && !u.authority.isNullOrBlank()) "${u.scheme}://${u.authority}" else mainUrl
-    }.getOrDefault(mainUrl)
-
     override suspend fun loadLinks(
         data: String,
         isCasting: Boolean,
@@ -168,7 +209,7 @@ class YouPornProvider : MainAPI() {
         var defs: JSONArray? = null
         var activeOrigin = originOf(data)
         for (i in 0 until 3) {
-            val res = runCatching { app.get(data, headers = browserHeaders) }.getOrNull() ?: continue
+            val res = runCatching { getWithMirrorFallback(data) }.getOrNull() ?: continue
             val html = runCatching { res.text }.getOrNull() ?: continue
             val candidate = extractMediaDefinitions(html)
             if (candidate != null && candidate.length() > 0) {
@@ -187,7 +228,7 @@ class YouPornProvider : MainAPI() {
             if (rawVideoUrl.isBlank()) continue
             val videoUrl = if (rawVideoUrl.startsWith("http")) rawVideoUrl else "$activeOrigin$rawVideoUrl"
             val format = def.optString("format").lowercase()
-            val body = runCatching { app.get(videoUrl, headers = activeHeaders).text }.getOrNull() ?: continue
+            val body = runCatching { app.get(videoUrl, headers = activeHeaders, cookies = defaultCookies).text }.getOrNull() ?: continue
             val items = runCatching { JSONArray(body) }.getOrNull() ?: continue
             for (j in 0 until items.length()) {
                 val item = items.optJSONObject(j) ?: continue

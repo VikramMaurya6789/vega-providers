@@ -29,6 +29,9 @@ class XVideosProvider : MainAPI() {
     override var lang = "en"
     override val supportedTypes = setOf(TvType.NSFW)
 
+    override var sequentialMainPage = true
+    override var sequentialMainPageDelay = 150L
+
     private val browserHeaders = mapOf(
         "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
         "Accept" to "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
@@ -57,7 +60,10 @@ class XVideosProvider : MainAPI() {
                 .trim()
             if (href.isBlank() || title.isBlank() || !seen.add(href)) continue
             val img = el.selectFirst("img")
-            val image = img?.attr("data-src")?.ifBlank { img.attr("src") } ?: ""
+            val image = listOfNotNull(
+                img?.attr("data-src"),
+                img?.attr("src")
+            ).firstOrNull { it.isNotBlank() && !it.startsWith("data:image") }.orEmpty()
             val hdMark = el.selectFirst("span.video-hd-mark")?.text()?.trim().orEmpty()
             val link = if (href.startsWith("http")) href else "$mainUrl$href"
             results.add(
